@@ -14,6 +14,7 @@
   - 直：直连出口 IP / 地区
   - 代：代理出口 IP / 地区（可选）
 - 支持版本：TrafficMonitor 插件 API v2+（含 v8：`IPluginItem` 的 `IsDoubleLineExclusive()` 槽位已补齐）
+- 版本号规则：基线跟随上游，后缀 `-tjskyN` 表示本分支的第 N 次修订（如 `2.1.1-tjsky1`）。上游发布新版本后基线随之变更，N 从 1 重新计；文件属性中的四段版本号把 N 写进末段（`2.1.1.1`）
 - 依赖要求：零外部第三方库依赖（仅使用 Windows 原生 WinHTTP、GDI+、DWM 及 MFC）
 
 ## 界面预览
@@ -43,6 +44,9 @@
   - 采用 Fluent 视觉调色板与自绘纯白圆角卡片布局（Card），界面呼吸感与留白比例大幅提升。
   - 顶栏采用自绘分段胶囊导航栏（`CModernTabBar`），支持鼠标悬停过渡与高亮指示线。
   - 按钮采用自绘圆角控件（`CModernButton`），主操作提供 Win11 强调蓝视觉反馈。
+- **任务栏延迟目标可选**：
+  - 「地区+延迟」格式默认取首个可用的测速结果；可在「延迟目标」页选中某项并勾选「任务栏显示该目标」，只显示该项的延迟。
+  - 选中的目标暂时测不通时自动回落到首个可用结果，任务栏不会突然丢掉延迟段；目标被删除后自动回到默认行为。
 - **任务栏格式即时切换**：
   - 调整任务栏显示格式下拉选项时，系统即刻触发内存数据重格式化并更新任务栏，无需等待网络请求。
 - **自动刷新动态倒计时**：
@@ -92,6 +96,7 @@
 - **延迟目标**：
   - 选中列表项可载入并更新名称或目标 URL/域名。
   - 支持“测速选中目标”验证单点连通性。
+  - 勾选“任务栏显示该目标”可指定任务栏延迟取自哪个目标（仅“地区 + 延迟”格式生效）；直连与代理分别取各自的测速值。
 - **当前状态与安全**：
   - 查看直连与代理链路的完整安全报告。
   - 支持单项复制直连 IP、代理 IP，或一键“复制全部文本”。
@@ -158,6 +163,7 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
   - Direct: Direct exit IP / Location
   - Proxy: Proxy exit IP / Location (Optional)
 - Supported Versions: TrafficMonitor Plugin API v2+ (v8 included: the `IPluginItem::IsDoubleLineExclusive()` slot is present)
+- Versioning: the baseline follows upstream, and the `-tjskyN` suffix marks the Nth revision of this fork (e.g. `2.1.1-tjsky1`). When upstream ships a new release the baseline moves and N restarts at 1; the four-part file version carries N in its last field (`2.1.1.1`).
 - Dependencies: Zero third-party dependencies (built exclusively on WinHTTP, GDI+, DWM, and MFC)
 
 ## Preview
@@ -184,6 +190,9 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
   - Utilizes Fluent palette and white rounded cards for clean visual hierarchy.
   - Custom-drawn segmented tab navigation (`CModernTabBar`) with smooth hover feedback and accent indicator lines.
   - Modern rounded button controls (`CModernButton`) featuring Win11 accent blue branding.
+- **Selectable Latency Target**:
+  - The Region + latency format uses the first available measurement by default; tick "Show this target in taskbar" on the Latency targets tab to display only that target.
+  - If the chosen target is unreachable in a given round, the taskbar falls back to the first available result instead of dropping the latency segment; deleting the target restores the default behaviour.
 - **Instant Taskbar Format Updates**:
   - Changing display format instantly reformats the taskbar display text from memory without waiting for network requests.
 - **Dynamic Refresh Countdown**:

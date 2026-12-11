@@ -401,6 +401,13 @@ void CDataManager::LoadConfig(const std::wstring& config_dir)
         }
     }
 
+    // 任务栏延迟目标（URL 标识，空 = 自动）
+    {
+        wchar_t url_buf[512]{};
+        GetPrivateProfileStringW(L"ip", L"latency_target_url", L"", url_buf, _countof(url_buf), config_path.c_str());
+        settings.latency_target_url = url_buf;
+    }
+
     if (!domestic.empty()) settings.api_domestic_url = domestic; else if (!settings.api_url.empty()) settings.api_domestic_url = settings.api_url;
     if (!foreign.empty())  settings.api_foreign_url  = foreign;  else if (!settings.api_url.empty()) settings.api_foreign_url  = settings.api_url;
 
@@ -440,6 +447,7 @@ void CDataManager::SaveConfig() const
     WritePrivateProfileStringW(L"ip", L"api_domestic_url", settings.api_domestic_url.c_str(), config_path.c_str());
     WritePrivateProfileStringW(L"ip", L"api_foreign_url", settings.api_foreign_url.c_str(), config_path.c_str());
     WritePrivateProfileInt(L"ip", L"refresh_interval_sec", settings.refresh_interval_sec, config_path.c_str());
+    WritePrivateProfileStringW(L"ip", L"latency_target_url", settings.latency_target_url.c_str(), config_path.c_str());
     WritePrivateProfileInt(L"ip", L"show_ip", settings.show_ip ? 1 : 0, config_path.c_str());
     WritePrivateProfileInt(L"ip", L"display_format", settings.display_format, config_path.c_str());
 
@@ -702,7 +710,7 @@ static void AppendWrappedList(std::wstring& out, const std::vector<std::pair<std
     }
 }
 
-static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt);
+static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, const std::wstring& latency_url, int fmt);
 void CDataManager::UpdateIpInfoNow()
 {
 #ifdef IPREGIONMON_TESTING
@@ -911,10 +919,11 @@ void CDataManager::UpdateIpInfoNow()
     {
         std::lock_guard<std::mutex> lock(m_swap_mutex);
         const int format = m_setting_data.display_format;
+        const std::wstring latency_url = m_setting_data.latency_target_url;
         next.m_direct_item_text = FormatItemTextHelper(false, next.m_place_direct, next.m_city_direct,
-            next.m_public_ip_direct, next.m_isp_direct, next.m_latency_results, format);
+            next.m_public_ip_direct, next.m_isp_direct, next.m_latency_results, latency_url, format);
         next.m_proxy_item_text = FormatItemTextHelper(true, next.m_place_proxy, next.m_city_proxy,
-            next.m_public_ip_proxy, next.m_isp_proxy, next.m_latency_results, format);
+            next.m_public_ip_proxy, next.m_isp_proxy, next.m_latency_results, latency_url, format);
         m_pending = std::move(next);
         m_has_new_data = true;
     }
@@ -922,7 +931,7 @@ void CDataManager::UpdateIpInfoNow()
 
 }
 
-static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt)
+static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, const std::wstring& latency_url, int fmt)
 {
     switch (fmt)
     {
@@ -937,15 +946,30 @@ static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& plac
     case DF_REGION_AND_LATENCY:
     {
         std::wstring out = place.empty() ? ip : place;
-        for (const auto& r : lats)
+        auto ms_of = [is_proxy](const CDataManager::LatencyResult& r) {
+            return is_proxy ? r.proxy_ms : r.direct_ms;
+        };
+        // 指定了测速目标就只取该目标；该目标本轮没拿到有效结果时回落到首个可用结果，
+        // 避免单个节点抖动就让任务栏丢掉延迟段、看起来像换了显示格式。
+        const CDataManager::LatencyResult* picked = nullptr;
+        if (!latency_url.empty())
         {
-            double ms = is_proxy ? r.proxy_ms : r.direct_ms;
-            if (ms >= 0)
+            for (const auto& r : lats)
             {
-                wchar_t b[32]{}; swprintf_s(b, L" %dms", (int)(ms + 0.5));
-                out += b;
-                break;
+                if (r.url == latency_url && ms_of(r) >= 0) { picked = &r; break; }
             }
+        }
+        if (!picked)
+        {
+            for (const auto& r : lats)
+            {
+                if (ms_of(r) >= 0) { picked = &r; break; }
+            }
+        }
+        if (picked)
+        {
+            wchar_t b[32]{}; swprintf_s(b, L" %dms", (int)(ms_of(*picked) + 0.5));
+            out += b;
         }
         return out.empty() ? L"..." : out;
     }
@@ -1031,9 +1055,11 @@ void CDataManager::ReformatTaskbarTexts()
     std::lock_guard<std::mutex> lock(m_swap_mutex);
     auto format = [this](ResultSnapshot& result) {
         result.m_direct_item_text = FormatItemTextHelper(false, result.m_place_direct, result.m_city_direct,
-            result.m_public_ip_direct, result.m_isp_direct, result.m_latency_results, m_setting_data.display_format);
+            result.m_public_ip_direct, result.m_isp_direct, result.m_latency_results,
+            m_setting_data.latency_target_url, m_setting_data.display_format);
         result.m_proxy_item_text = FormatItemTextHelper(true, result.m_place_proxy, result.m_city_proxy,
-            result.m_public_ip_proxy, result.m_isp_proxy, result.m_latency_results, m_setting_data.display_format);
+            result.m_public_ip_proxy, result.m_isp_proxy, result.m_latency_results,
+            m_setting_data.latency_target_url, m_setting_data.display_format);
     };
     format(m_results);
     if (m_has_new_data) format(m_pending);

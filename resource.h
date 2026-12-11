@@ -129,6 +129,7 @@
 #define IDC_LAT_UP_BUTTON               1174
 #define IDC_LAT_DOWN_BUTTON             1175
 #define IDC_LAT_TEST_BUTTON             1176
+#define IDC_LAT_USE_FOR_TASKBAR         1177
 
 // Status and threat controls
 #define IDC_GRP_DIRECT_STAT             1180

@@ -79,6 +79,7 @@ protected:
     afx_msg void OnBnClickedUp();
     afx_msg void OnBnClickedDown();
     afx_msg void OnBnClickedTest();
+    afx_msg void OnBnClickedUseForTaskbar();
     afx_msg void OnNMClickList(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnNMDblclkList(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnSize(UINT nType, int cx, int cy);
@@ -90,6 +91,7 @@ protected:
 private:
     void RefreshList();
     void LoadSelectedToEdit();
+    void UpdateTaskbarTargetState();
     std::shared_ptr<AsyncTextResult> m_testResult;
 
     CListCtrl     m_listCtrl;
@@ -100,6 +102,7 @@ private:
     CModernButton m_btnUp;
     CModernButton m_btnDown;
     CModernButton m_btnTest;
+    CButton       m_chkTaskbarTarget;
     std::vector<LatencyTarget> m_targets;
 };
 

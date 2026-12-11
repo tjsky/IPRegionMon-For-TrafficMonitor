@@ -56,6 +56,9 @@ struct SettingData
     int display_format{ DF_REGION_AND_IP };
     // 延迟目标（动态列表）
     std::vector<LatencyTarget> latency_targets;
+    // 任务栏延迟取用的目标 URL（空 = 自动，取首个可用结果）。
+    // 用 URL 而非下标标识，目标增删或重排后不会指错。
+    std::wstring latency_target_url;
 };
 
 struct LatencyResult

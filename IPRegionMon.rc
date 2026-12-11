@@ -66,8 +66,9 @@ BEGIN
     PUSHBUTTON      "删除",IDC_LAT_DEL_BUTTON,14,180,42,14
     PUSHBUTTON      "上移",IDC_LAT_UP_BUTTON,60,180,42,14
     PUSHBUTTON      "下移",IDC_LAT_DOWN_BUTTON,106,180,42,14
+    CONTROL         "任务栏显示该目标",IDC_LAT_USE_FOR_TASKBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,152,181,108,10
     PUSHBUTTON      "测速选中目标",IDC_LAT_TEST_BUTTON,324,180,90,14
-    LTEXT           "提示：双击或点击列表项可快速载入编辑；地址可填域名或带 https:// 的完整 URL。",IDC_STATIC,14,198,398,9
+    LTEXT           "提示：点击列表项可载入编辑；勾选「任务栏显示该目标」后，还需把任务栏格式设为「地区 + 延迟」才会显示该目标的延迟。",IDC_STATIC,14,198,398,9
 END
 
 // Tab 2: 当前状态与安全报告
@@ -114,12 +115,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "By HiTech_NinJa & Contributors"
             VALUE "FileDescription", "IP Region Monitor Plugin for TrafficMonitor"
-            VALUE "FileVersion", "2.1.2.0"
+            VALUE "FileVersion", "2.1.1.1"
             VALUE "InternalName", "IPRegionMon.dll"
             VALUE "LegalCopyright", "Copyright (C) 2026"
             VALUE "OriginalFilename", "IPRegionMon.dll"
             VALUE "ProductName", "IPRegionMon"
-            VALUE "ProductVersion", "2.1.2.0"
+            VALUE "ProductVersion", "2.1.1.1"
         END
     END
     BLOCK "VarFileInfo"
@@ -268,8 +269,9 @@ BEGIN
     PUSHBUTTON      "Delete",IDC_LAT_DEL_BUTTON,14,180,42,14
     PUSHBUTTON      "Up",IDC_LAT_UP_BUTTON,60,180,42,14
     PUSHBUTTON      "Down",IDC_LAT_DOWN_BUTTON,106,180,42,14
+    CONTROL         "Show this target in taskbar",IDC_LAT_USE_FOR_TASKBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,152,181,120,10
     PUSHBUTTON      "Test Selected",IDC_LAT_TEST_BUTTON,324,180,90,14
-    LTEXT           "Tip: Double-click an item to edit; URLs can include https:// or domain name.",IDC_STATIC,14,198,398,9
+    LTEXT           "Tip: click an item to load it for editing; the checked target appears in the taskbar only in the Region + latency format.",IDC_STATIC,14,198,398,9
 END
 
 IDD_TAB_STATUS_INFO DIALOGEX 0, 0, 426, 215

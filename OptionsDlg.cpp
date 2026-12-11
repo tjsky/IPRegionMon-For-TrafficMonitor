@@ -246,6 +246,7 @@ void CTabLatencyDlg::DoDataExchange(CDataExchange* pDX)
     DDX_Control(pDX, IDC_LAT_UP_BUTTON,      m_btnUp);
     DDX_Control(pDX, IDC_LAT_DOWN_BUTTON,    m_btnDown);
     DDX_Control(pDX, IDC_LAT_TEST_BUTTON,    m_btnTest);
+    DDX_Control(pDX, IDC_LAT_USE_FOR_TASKBAR, m_chkTaskbarTarget);
 }
 
 BEGIN_MESSAGE_MAP(CTabLatencyDlg, CModernSubDlg)
@@ -254,6 +255,7 @@ BEGIN_MESSAGE_MAP(CTabLatencyDlg, CModernSubDlg)
     ON_BN_CLICKED(IDC_LAT_UP_BUTTON,   &CTabLatencyDlg::OnBnClickedUp)
     ON_BN_CLICKED(IDC_LAT_DOWN_BUTTON, &CTabLatencyDlg::OnBnClickedDown)
     ON_BN_CLICKED(IDC_LAT_TEST_BUTTON, &CTabLatencyDlg::OnBnClickedTest)
+    ON_BN_CLICKED(IDC_LAT_USE_FOR_TASKBAR, &CTabLatencyDlg::OnBnClickedUseForTaskbar)
     ON_NOTIFY(NM_CLICK,   IDC_LATENCY_LIST, &CTabLatencyDlg::OnNMClickList)
     ON_NOTIFY(NM_DBLCLK,  IDC_LATENCY_LIST, &CTabLatencyDlg::OnNMDblclkList)
     ON_WM_SIZE()
@@ -281,9 +283,23 @@ BOOL CTabLatencyDlg::OnInitDialog()
     m_listCtrl.InsertColumn(2, UiLanguage::Text(IDS_COLUMN_DIRECT).c_str(), LVCFMT_RIGHT, 85);
     m_listCtrl.InsertColumn(3, UiLanguage::Text(IDS_COLUMN_PROXY).c_str(), LVCFMT_RIGHT, 85);
 
-    m_targets = g_data.GetSettings().latency_targets;
+    const SettingData initSettings = g_data.GetSettings();
+    m_targets = initSettings.latency_targets;
     RefreshList();
     AdjustColumnWidths();
+
+    // 定位到当前任务栏所用的目标，让勾选状态一眼可见
+    for (size_t i = 0; i < m_targets.size() && !initSettings.latency_target_url.empty(); ++i)
+    {
+        if (m_targets[i].url == initSettings.latency_target_url)
+        {
+            m_listCtrl.SetItemState((int)i, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+            m_listCtrl.EnsureVisible((int)i, FALSE);
+            LoadSelectedToEdit();
+            break;
+        }
+    }
+    UpdateTaskbarTargetState();
 
     return TRUE;
 }
@@ -372,6 +388,7 @@ void CTabLatencyDlg::LoadSelectedToEdit()
 void CTabLatencyDlg::OnNMClickList(NMHDR* /*pNMHDR*/, LRESULT* pResult)
 {
     LoadSelectedToEdit();
+    UpdateTaskbarTargetState();
     *pResult = 0;
 }
 
@@ -426,6 +443,23 @@ void CTabLatencyDlg::OnBnClickedDel()
             m_targets.erase(m_targets.begin() + idx);
             RefreshList();
             AdjustColumnWidths();
+
+            // 被删的正是任务栏所用的目标时回到「自动」，避免设置里留下已不存在的 URL
+            auto settings = g_data.GetSettings();
+            if (!settings.latency_target_url.empty())
+            {
+                bool still_there = false;
+                for (const auto& t : m_targets)
+                    if (t.url == settings.latency_target_url) { still_there = true; break; }
+                if (!still_there)
+                {
+                    settings.latency_target_url.clear();
+                    g_data.SetSettings(std::move(settings));
+                    g_data.SaveConfig();
+                    g_data.ReformatTaskbarTexts();
+                }
+            }
+            UpdateTaskbarTargetState();
         }
     }
 }
@@ -529,6 +563,40 @@ void CTabLatencyDlg::OnTestLatencyDone(const std::wstring& message)
 void CTabLatencyDlg::GetData(SettingData& out) const
 {
     out.latency_targets = m_targets;
+}
+
+// 勾选框状态随选中行变化：勾上 = 该目标的延迟用于任务栏
+void CTabLatencyDlg::UpdateTaskbarTargetState()
+{
+    if (!m_chkTaskbarTarget.GetSafeHwnd()) return;
+
+    const int sel = m_listCtrl.GetNextItem(-1, LVNI_SELECTED);
+    const bool has_selection = (sel >= 0 && sel < (int)m_targets.size());
+    const std::wstring used_url = g_data.GetSettings().latency_target_url;
+
+    m_chkTaskbarTarget.EnableWindow(has_selection ? TRUE : FALSE);
+    const bool is_used = has_selection && !used_url.empty() && m_targets[sel].url == used_url;
+    m_chkTaskbarTarget.SetCheck(is_used ? BST_CHECKED : BST_UNCHECKED);
+}
+
+void CTabLatencyDlg::OnBnClickedUseForTaskbar()
+{
+    const int sel = m_listCtrl.GetNextItem(-1, LVNI_SELECTED);
+    const bool want = (m_chkTaskbarTarget.GetCheck() == BST_CHECKED);
+
+    if (want && (sel < 0 || sel >= (int)m_targets.size()))
+    {
+        // 没有选中行时不能设为任务栏目标
+        m_chkTaskbarTarget.SetCheck(BST_UNCHECKED);
+        return;
+    }
+
+    auto settings = g_data.GetSettings();
+    settings.latency_target_url = want ? m_targets[sel].url : std::wstring();
+    g_data.SetSettings(std::move(settings));
+    g_data.SaveConfig();
+    g_data.ReformatTaskbarTexts();
+    UpdateTaskbarTargetState();
 }
 
 // ====================================================================
