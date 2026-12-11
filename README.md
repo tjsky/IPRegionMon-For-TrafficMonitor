@@ -61,6 +61,7 @@
   - 直连请求不使用配置的代理；代理线路通过配置的 HTTP 代理发出。
 - **纯净度与网络类型识别**：
   - 识别网络类型（普通宽带、蜂窝移动网络、数据中心/机房机房等）及安全状态（纯净原生、代理、VPN、Tor、恶意黑名单）。
+  - 纯净度依赖接口返回 `proxy` / `hosting` 等字段。默认源 `ipwho.is` 不提供这些字段，此时显示「未提供」而不是「纯净」；需要该判定请在设置里改用带这些字段的接口（如 `ip-api.com`）。
 - **动态延迟测速**：
   - 支持自由增删排测速目标，并可对选中目标进行单项即时测速。
 - **后台刷新**：
@@ -200,6 +201,7 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
   - Retrieves public IP, location and ISP for direct and proxy links. Direct requests bypass the configured proxy; proxy requests use the configured HTTP proxy.
 - **Purity & Network Classification**:
   - Detects network types (Broadband, Cellular, Datacenter/Hosting) and security flags (Native, Proxy, VPN, Tor, Blacklist).
+  - Purity detection depends on the API returning `proxy` / `hosting` fields. The default `ipwho.is` does not, so the tooltip reports **not provided** instead of claiming **clean**; choose an endpoint that supplies these fields (e.g. `ip-api.com`) to enable it.
 - **Background Refreshes**:
   - Each refresh queries providers and latency targets sequentially in a background task. Completed results are published to the UI as synchronized snapshots.
 - **Safe INI Configuration**:
