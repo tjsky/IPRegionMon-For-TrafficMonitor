@@ -148,6 +148,14 @@ static std::wstring GetJsonStringValue(const std::wstring& json, const wchar_t* 
     return DecodeJsonString(raw.substr(trim_s, trim_e - trim_s));
 }
 
+static bool JsonHasKey(const std::wstring& json, const wchar_t* key)
+{
+    std::wstring needle = L"\"";
+    needle += key;
+    needle += L"\"";
+    return json.find(needle) != std::wstring::npos;
+}
+
 static bool GetJsonBoolValue(const std::wstring& json, const wchar_t* key)
 {
     std::wstring val = GetJsonStringValue(json, key);
@@ -545,6 +553,19 @@ bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, con
     }
 
     out_threat = IpThreatInfo{};
+    // 只有响应里真的带上这些键，才认为纯净度数据可用；
+    // 否则（如 ipwho.is）界面必须显示「未提供」，不能默认断言「纯净」。
+    {
+        static const wchar_t* kThreatKeys[] = {
+            L"is_proxy", L"proxy", L"is_vpn", L"vpn", L"is_datacenter", L"hosting",
+            L"is_tor", L"tor", L"is_abuser", L"abuser", L"is_mobile", L"mobile",
+            L"abuser_score", L"fraud_score", L"risk"
+        };
+        for (const auto* key : kThreatKeys)
+        {
+            if (JsonHasKey(w, key)) { out_threat.has_data = true; break; }
+        }
+    }
     out_threat.is_proxy      = GetJsonBoolValue(w, L"is_proxy")      || GetJsonBoolValue(w, L"proxy");
     out_threat.is_vpn        = GetJsonBoolValue(w, L"is_vpn")        || GetJsonBoolValue(w, L"vpn");
     out_threat.is_datacenter = GetJsonBoolValue(w, L"is_datacenter") || GetJsonBoolValue(w, L"hosting");
@@ -812,6 +833,8 @@ void CDataManager::UpdateIpInfoNow()
 
     // 构造 Tooltip
     auto FormatThreatStr = [](const IpThreatInfo& t) -> std::wstring {
+        // 数据源未提供纯净度字段时，宁可说「未提供」，也不默认断言「纯净」
+        if (!t.has_data) return L"    类型: 未提供 | 状态: 未提供\n";
         std::wstring type;
         if (t.is_datacenter) { if (!type.empty()) type += L" + "; type += L"IDC机房"; }
         if (t.is_mobile)     { if (!type.empty()) type += L" + "; type += L"移动网络"; }

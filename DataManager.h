@@ -9,6 +9,8 @@
 #define g_data CDataManager::Instance()
 
 struct IpThreatInfo {
+    // 本次响应是否真的带有纯净度字段；为 false 时界面显示「未提供」而不是「纯净」
+    bool has_data{false};
     bool is_proxy{false};
     bool is_vpn{false};
     bool is_datacenter{false}; // Hosting / Datacenter
