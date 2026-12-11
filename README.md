@@ -51,6 +51,9 @@
   - 调整任务栏显示格式下拉选项时，系统即刻触发内存数据重格式化并更新任务栏，无需等待网络请求。
 - **自动刷新动态倒计时**：
   - 常规设置面板状态行提供动态跳动的秒级倒计时，实时掌握下一次自动探测的时间点。
+- **任务栏宽度自适应**：
+  - 任务的显示值不再按写死的样例串估宽：插件把「当前实际显示值 + 两字符余量」作为测量串返回，TrafficMonitor V1.86 起每秒用当前任务栏字体与 DPI 重新测量，长 IPv4、长地区名不会截断，切换显示格式后也会自动收窄或放宽。
+  - V1.85 及更早的宿主只在布局变化时测量一次，此时同样以真实值起算；换了更长/更短的值后可能需要手动刷新一次任务栏布局。
 - **表格列宽自动伸缩**：
   - 延迟测速列表应用资源管理器主题（Explorer），列宽按比例自适应卡片实际宽度，在高分屏 DPI 下无横向滚动条。
 - **多源探测与缓存**：
@@ -197,6 +200,9 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
   - Changing display format instantly reformats the taskbar display text from memory without waiting for network requests.
 - **Dynamic Refresh Countdown**:
   - Displays a real-time ticking countdown in the options dialog indicating when the next automatic refresh will occur.
+- **Adaptive Taskbar Width**:
+  - The displayed value is no longer estimated from a hard-coded sample: the plugin returns "current value + two trailing spaces" as its measurement text, and TrafficMonitor V1.86+ re-measures it every second with the current taskbar font and DPI. Long IPv4 addresses and long region names are not clipped, and switching display formats re-flows the layout automatically.
+  - Hosts up to V1.85 measure only on layout changes; they start from the real value too, but may need one manual layout refresh after a much longer/shorter value appears.
 - **Adaptive Column Widths**:
   - The latency targets ListView dynamically proportions column widths according to card dimensions with no horizontal scrollbars.
 - **Fallback Providers and Cached Results**:

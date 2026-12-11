@@ -16,5 +16,7 @@ public:
 
 private:
     bool m_is_proxy{ false };
-    mutable std::wstring m_cached_value;
+    // GetItemValueSampleText 返回的缓冲区。只由主程序 UI 线程访问，
+    // 不用 thread_local：DLL 卸载时非平凡析构的 thread_local 可能悬空。
+    mutable std::wstring m_sample_text;
 };
