@@ -40,7 +40,7 @@ const wchar_t* CIPRegionMon::GetInfo(PluginInfoIndex index)
     case TMI_DESCRIPTION: return g_data.StringRes(IDS_PLUGIN_DESCRIPTION);
     case TMI_AUTHOR: return L"HiTech_NinJa";
     case TMI_COPYRIGHT: return L"Copyright (C) by HiTech_NinJa 2025-2026";
-    case TMI_VERSION: return L"2.1.1-tjsky1";
+    case TMI_VERSION: return L"2.1.1-tjsky2";
     case ITMPlugin::TMI_URL: return L"https://github.com/AHLLX/IPRegionMon-For-TrafficMonitor";
     default: return L"";
     }
@@ -85,7 +85,8 @@ const wchar_t* CIPRegionMon::GetTooltipInfo()
 void CIPRegionMon::OnInitialize(ITrafficMonitor* app)
 {
     AFX_MANAGE_STATE(AfxGetStaticModuleState());
-    UiLanguage::Initialize(app ? app->GetLanguageId() : UiLanguage::English);
+    // app 为空时传 0，让 UiLanguage 按系统 UI 语言决定，而不是硬退英文。
+    UiLanguage::Initialize(app ? app->GetLanguageId() : 0);
     // v7+ hosts send EI_CONFIG_DIR before OnInitialize. Bind the UI language
     // before the first worker can format errors or tooltip text.
     m_initialized = true;
