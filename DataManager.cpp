@@ -473,7 +473,7 @@ const wchar_t* CDataManager::StringRes(UINT id)
     static const wchar_t* empty = L""; return empty;
 }
 
-bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, const std::wstring& proxy_address, std::wstring& out_place, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat)
+bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, const std::wstring& proxy_address, std::wstring& out_place, std::wstring& out_city, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat)
 {
     std::string resp;
     std::wstring proxy = use_proxy ? proxy_address : L"";
@@ -481,6 +481,7 @@ bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, con
     if (!HttpGet(url, proxy, no_proxy, resp))
     {
         out_place = L"请求失败（连接超时或网络未达）";
+        out_city.clear();
         out_ip.clear();
         out_isp.clear();
         out_threat = IpThreatInfo{};
@@ -594,13 +595,14 @@ bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, con
 
     if (status == L"fail" || status == L"error")
     {
-        out_ip.clear(); out_place = message.empty() ? L"接口返回错误" : message; out_isp.clear();
+        out_ip.clear(); out_place = message.empty() ? L"接口返回错误" : message; out_city.clear(); out_isp.clear();
         return false;
     }
 
     if (ip.empty())
     {
         out_place = L"解析失败（无效的数据格式）";
+        out_city.clear();
         out_ip.clear();
         out_isp.clear();
         return false;
@@ -614,10 +616,13 @@ bool CDataManager::FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, con
     if (place.empty()) place = GetJsonStringValue(w, L"addr");
     if (place.empty()) place = GetJsonStringValue(w, L"address");
     out_place = place;
+
+    // 仅城市模式使用；为空时由格式化函数逐级回退到完整地区 / IP
+    out_city = city;
     return true;
 }
 
-bool CDataManager::FetchIpInfoWithFallback(const std::wstring& preferredUrl, bool use_proxy, const std::wstring& proxy_address, std::wstring& out_place, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat)
+bool CDataManager::FetchIpInfoWithFallback(const std::wstring& preferredUrl, bool use_proxy, const std::wstring& proxy_address, std::wstring& out_place, std::wstring& out_city, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat)
 {
     std::vector<std::wstring> sources;
     if (!preferredUrl.empty())
@@ -645,13 +650,14 @@ bool CDataManager::FetchIpInfoWithFallback(const std::wstring& preferredUrl, boo
     for (size_t i = 0; i < sources.size(); ++i)
     {
         const auto& url = sources[i];
-        std::wstring l_place, l_ip, l_isp;
+        std::wstring l_place, l_city, l_ip, l_isp;
         IpThreatInfo l_threat;
-        if (FetchIpInfoByUrl(url, use_proxy, proxy_address, l_place, l_ip, l_isp, l_threat))
+        if (FetchIpInfoByUrl(url, use_proxy, proxy_address, l_place, l_city, l_ip, l_isp, l_threat))
         {
             if (!l_ip.empty())
             {
                 out_place = l_place;
+                out_city = l_city;
                 out_ip = l_ip;
                 out_isp = l_isp;
                 out_threat = l_threat;
@@ -668,6 +674,7 @@ bool CDataManager::FetchIpInfoWithFallback(const std::wstring& preferredUrl, boo
 
     LogInfo(L"FetchIpInfo: [%ls] All %d sources failed.", use_proxy ? L"Proxy" : L"Direct", (int)sources.size());
     out_place = L"请求失败（连接超时或网络未达）";
+    out_city.clear();
     out_ip.clear();
     out_isp.clear();
     out_threat = IpThreatInfo{};
@@ -700,7 +707,7 @@ static void AppendWrappedList(std::wstring& out, const std::vector<std::pair<std
     }
 }
 
-static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt);
+static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt);
 void CDataManager::UpdateIpInfoNow()
 {
 #ifdef IPREGIONMON_TESTING
@@ -712,9 +719,9 @@ void CDataManager::UpdateIpInfoNow()
     ULONGLONG start_tick = GetTickCount64();
     LogInfo(L"UpdateIpInfoNow: Background update thread started.");
 
-    std::wstring l_public_ip_direct, l_place_direct, l_isp_direct;
+    std::wstring l_public_ip_direct, l_place_direct, l_city_direct, l_isp_direct;
     IpThreatInfo l_threat_direct;
-    std::wstring l_public_ip_proxy, l_place_proxy, l_isp_proxy;
+    std::wstring l_public_ip_proxy, l_place_proxy, l_city_proxy, l_isp_proxy;
     IpThreatInfo l_threat_proxy;
 
     bool ok_direct = false;
@@ -733,14 +740,14 @@ void CDataManager::UpdateIpInfoNow()
 
     // 1. 直连探测（高可用多源轮询）
     LogInfo(L"UpdateIpInfoNow: Fetching direct IP...");
-    ok_direct = FetchIpInfoWithFallback(settings.api_domestic_url, false, proxy_addr, l_place_direct, l_public_ip_direct, l_isp_direct, l_threat_direct);
+    ok_direct = FetchIpInfoWithFallback(settings.api_domestic_url, false, proxy_addr, l_place_direct, l_city_direct, l_public_ip_direct, l_isp_direct, l_threat_direct);
     LogInfo(L"UpdateIpInfoNow: Direct query done (ok=%d).", ok_direct ? 1 : 0);
 
     // 2. 代理探测（高可用多源轮询）
     if (use_proxy)
     {
         LogInfo(L"UpdateIpInfoNow: Fetching proxy IP...");
-        ok_proxy = FetchIpInfoWithFallback(settings.api_foreign_url, true, proxy_addr, l_place_proxy, l_public_ip_proxy, l_isp_proxy, l_threat_proxy);
+        ok_proxy = FetchIpInfoWithFallback(settings.api_foreign_url, true, proxy_addr, l_place_proxy, l_city_proxy, l_public_ip_proxy, l_isp_proxy, l_threat_proxy);
         LogInfo(L"UpdateIpInfoNow: Proxy query done (ok=%d).", ok_proxy ? 1 : 0);
     }
 
@@ -782,6 +789,7 @@ void CDataManager::UpdateIpInfoNow()
             LogInfo(L"UpdateIpInfoNow: Direct query failed (%d/3), retaining previous IP: %ls", m_direct_fail_count, previous.m_public_ip_direct.c_str());
             l_public_ip_direct = previous.m_public_ip_direct;
             l_place_direct     = previous.m_place_direct;
+            l_city_direct      = previous.m_city_direct;
             l_isp_direct       = previous.m_isp_direct;
             l_threat_direct    = previous.m_threat_direct;
             ok_direct = true;
@@ -789,6 +797,7 @@ void CDataManager::UpdateIpInfoNow()
         else
         {
             l_place_direct = L"请求失败（连接超时或网络未达）";
+            l_city_direct.clear();
             l_public_ip_direct.clear();
             l_isp_direct.clear();
             l_threat_direct = IpThreatInfo{};
@@ -809,6 +818,7 @@ void CDataManager::UpdateIpInfoNow()
                 LogInfo(L"UpdateIpInfoNow: Proxy query failed (%d/3), retaining previous IP: %ls", m_proxy_fail_count, previous.m_public_ip_proxy.c_str());
                 l_public_ip_proxy = previous.m_public_ip_proxy;
                 l_place_proxy     = previous.m_place_proxy;
+                l_city_proxy      = previous.m_city_proxy;
                 l_isp_proxy       = previous.m_isp_proxy;
                 l_threat_proxy    = previous.m_threat_proxy;
                 ok_proxy = true;
@@ -816,6 +826,7 @@ void CDataManager::UpdateIpInfoNow()
             else
             {
                 l_place_proxy = L"请求失败（连接超时或网络未达）";
+                l_city_proxy.clear();
                 l_public_ip_proxy.clear();
                 l_isp_proxy.clear();
                 l_threat_proxy = IpThreatInfo{};
@@ -891,10 +902,12 @@ void CDataManager::UpdateIpInfoNow()
     ResultSnapshot next;
     next.m_public_ip_direct = std::move(l_public_ip_direct);
     next.m_place_direct = std::move(l_place_direct);
+    next.m_city_direct = std::move(l_city_direct);
     next.m_isp_direct = std::move(l_isp_direct);
     next.m_threat_direct = std::move(l_threat_direct);
     next.m_public_ip_proxy = std::move(l_public_ip_proxy);
     next.m_place_proxy = std::move(l_place_proxy);
+    next.m_city_proxy = std::move(l_city_proxy);
     next.m_isp_proxy = std::move(l_isp_proxy);
     next.m_threat_proxy = std::move(l_threat_proxy);
     next.m_latency_results = std::move(l_latency);
@@ -903,9 +916,9 @@ void CDataManager::UpdateIpInfoNow()
     {
         std::lock_guard<std::mutex> lock(m_swap_mutex);
         const int format = m_setting_data.display_format;
-        next.m_direct_item_text = FormatItemTextHelper(false, next.m_place_direct,
+        next.m_direct_item_text = FormatItemTextHelper(false, next.m_place_direct, next.m_city_direct,
             next.m_public_ip_direct, next.m_isp_direct, next.m_latency_results, format);
-        next.m_proxy_item_text = FormatItemTextHelper(true, next.m_place_proxy,
+        next.m_proxy_item_text = FormatItemTextHelper(true, next.m_place_proxy, next.m_city_proxy,
             next.m_public_ip_proxy, next.m_isp_proxy, next.m_latency_results, format);
         m_pending = std::move(next);
         m_has_new_data = true;
@@ -914,7 +927,7 @@ void CDataManager::UpdateIpInfoNow()
 
 }
 
-static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt)
+static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& place, const std::wstring& city, const std::wstring& ip, const std::wstring& isp, const std::vector<CDataManager::LatencyResult>& lats, int fmt)
 {
     switch (fmt)
     {
@@ -941,6 +954,12 @@ static std::wstring FormatItemTextHelper(bool is_proxy, const std::wstring& plac
         }
         return out.empty() ? L"..." : out;
     }
+
+    case DF_CITY_ONLY:
+        // 城市优先；缺失时退回完整地区，再退回 IP
+        if (!city.empty()) return city;
+        if (!place.empty()) return place;
+        return ip.empty() ? L"..." : ip;
 
     case DF_FULL:
     {
@@ -1016,9 +1035,9 @@ void CDataManager::ReformatTaskbarTexts()
 {
     std::lock_guard<std::mutex> lock(m_swap_mutex);
     auto format = [this](ResultSnapshot& result) {
-        result.m_direct_item_text = FormatItemTextHelper(false, result.m_place_direct,
+        result.m_direct_item_text = FormatItemTextHelper(false, result.m_place_direct, result.m_city_direct,
             result.m_public_ip_direct, result.m_isp_direct, result.m_latency_results, m_setting_data.display_format);
-        result.m_proxy_item_text = FormatItemTextHelper(true, result.m_place_proxy,
+        result.m_proxy_item_text = FormatItemTextHelper(true, result.m_place_proxy, result.m_city_proxy,
             result.m_public_ip_proxy, result.m_isp_proxy, result.m_latency_results, m_setting_data.display_format);
     };
     format(m_results);

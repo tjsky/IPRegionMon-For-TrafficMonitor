@@ -26,5 +26,9 @@ const wchar_t* CCustomDrawItem::GetItemValueText() const
 
 const wchar_t* CCustomDrawItem::GetItemValueSampleText() const
 {
+    // 主程序用此示例串的长度决定任务栏列宽；仅城市模式下改用最长常见城市名，
+    // 既能收紧列宽，又给长城市名（如布宜诺斯艾利斯）留出余量。
+    if (g_data.GetSettings().display_format == DF_CITY_ONLY)
+        return L"布宜诺斯艾利斯";
     return m_is_proxy ? L"US Los Angeles (1.1.1.1)" : L"CN 上海 (220.181.38.148)";
 }

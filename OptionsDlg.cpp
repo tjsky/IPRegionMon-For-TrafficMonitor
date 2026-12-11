@@ -51,10 +51,11 @@ BOOL CTabProxyApiDlg::OnInitDialog()
     m_cmbDisplayFormat.AddString(L"仅 IP (例如: 1.2.3.4)");
     m_cmbDisplayFormat.AddString(L"地区 + 延迟 (例如: CN 上海 15ms)");
     m_cmbDisplayFormat.AddString(L"完整信息 (例如: CN 上海 电信 (1.2.3.4))");
+    m_cmbDisplayFormat.AddString(L"仅城市 (例如: 北京 / 洛杉矶)");
 
     const SettingData d = g_data.GetSettings();
     int fmt = d.display_format;
-    if (fmt < 0 || fmt > 4) fmt = 1;
+    if (fmt < 0 || fmt > 5) fmt = 1;
     m_cmbDisplayFormat.SetCurSel(fmt);
 
     m_chkUseProxy.SetCheck(d.use_proxy ? BST_CHECKED : BST_UNCHECKED);
@@ -92,7 +93,7 @@ void CTabProxyApiDlg::OnBnClickedUseProxy()
 void CTabProxyApiDlg::OnCbnSelchangeDisplayFormat()
 {
     int fmt = m_cmbDisplayFormat.GetCurSel();
-    if (fmt >= 0 && fmt <= 4)
+    if (fmt >= 0 && fmt <= 5)
     {
         auto settings = g_data.GetSettings();
         settings.display_format = fmt;

@@ -32,7 +32,8 @@ enum DisplayFormat
     DF_REGION_AND_IP = 1,      // 地区 + IP (例如: CN 上海 (1.2.3.4))
     DF_IP_ONLY = 2,            // 仅 IP (例如: 1.2.3.4)
     DF_REGION_AND_LATENCY = 3, // 地区 + 延迟 (例如: CN 上海 15ms)
-    DF_FULL = 4                // 完整 (例如: CN 上海 电信 (1.2.3.4))
+    DF_FULL = 4,               // 完整 (例如: CN 上海 电信 (1.2.3.4))
+    DF_CITY_ONLY = 5           // 仅城市 (例如: 北京 / 洛杉矶)，完整信息保留在 Tooltip
 };
 
 struct SettingData
@@ -51,7 +52,7 @@ struct SettingData
     int refresh_interval_sec{ 300 }; // 默认 5 分钟
     // 是否在数值文本中显示IP（兼容旧版设置）
     bool show_ip{ true };
-    // 显示格式 (0: 仅地区, 1: 地区+IP, 2: 仅IP, 3: 地区+延迟, 4: 完整信息)
+    // 显示格式 (0: 仅地区, 1: 地区+IP, 2: 仅IP, 3: 地区+延迟, 4: 完整信息, 5: 仅城市)
     int display_format{ DF_REGION_AND_IP };
     // 延迟目标（动态列表）
     std::vector<LatencyTarget> latency_targets;
@@ -67,6 +68,7 @@ struct ResultSnapshot
 {
     std::wstring m_public_ip_direct, m_public_ip_proxy;
     std::wstring m_place_direct, m_place_proxy;
+    std::wstring m_city_direct, m_city_proxy;
     std::wstring m_isp_direct, m_isp_proxy;
     IpThreatInfo m_threat_direct, m_threat_proxy;
     std::vector<LatencyResult> m_latency_results;
@@ -112,9 +114,9 @@ public:
 private:
     void UpdateIpInfoNow();
     bool FetchIpInfoByUrl(const std::wstring& url, bool use_proxy, const std::wstring& proxy_address,
-        std::wstring& out_place, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat);
+        std::wstring& out_place, std::wstring& out_city, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat);
     bool FetchIpInfoWithFallback(const std::wstring& preferredUrl, bool use_proxy, const std::wstring& proxy_address,
-        std::wstring& out_place, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat);
+        std::wstring& out_place, std::wstring& out_city, std::wstring& out_ip, std::wstring& out_isp, IpThreatInfo& out_threat);
     void RotateLogIfNeeded(const std::wstring& log_path);
 
     static CDataManager m_instance;
