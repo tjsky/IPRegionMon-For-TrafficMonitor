@@ -163,6 +163,12 @@ public:
      * @return  bool 未实现返回false，如果实现了此函数并使用了pDrawer绘图，则应返回true
      */
     virtual bool DrawItemEx(IPluginDrawer* pDrawer, int x, int y, int w, int h, bool dark_mode) { return false; }
+
+    /**
+     * @brief   是否在任务中独占双行
+     * @return  1：是，0：否
+     */
+    virtual int IsDoubleLineExclusive() const { return 0; }
 };
 
 class ITrafficMonitor;

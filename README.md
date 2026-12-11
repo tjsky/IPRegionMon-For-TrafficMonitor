@@ -13,7 +13,7 @@
 - 输出监控项：
   - 直：直连出口 IP / 地区
   - 代：代理出口 IP / 地区（可选）
-- 支持版本：TrafficMonitor 插件 API v2+（兼容更高版本）
+- 支持版本：TrafficMonitor 插件 API v2+（含 v8：`IPluginItem` 的 `IsDoubleLineExclusive()` 槽位已补齐）
 - 依赖要求：零外部第三方库依赖（仅使用 Windows 原生 WinHTTP、GDI+、DWM 及 MFC）
 
 ## 界面预览
@@ -153,7 +153,7 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
 - Output Items:
   - Direct: Direct exit IP / Location
   - Proxy: Proxy exit IP / Location (Optional)
-- Supported Versions: TrafficMonitor Plugin API v2+
+- Supported Versions: TrafficMonitor Plugin API v2+ (v8 included: the `IPluginItem::IsDoubleLineExclusive()` slot is present)
 - Dependencies: Zero third-party dependencies (built exclusively on WinHTTP, GDI+, DWM, and MFC)
 
 ## Preview
