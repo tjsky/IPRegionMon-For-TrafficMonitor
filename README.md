@@ -50,7 +50,7 @@
 - **表格列宽自动伸缩**：
   - 延迟测速列表应用资源管理器主题（Explorer），列宽按比例自适应卡片实际宽度，在高分屏 DPI 下无横向滚动条。
 - **多源探测与缓存**：
-  - 新设置的直连与代理 IP API 均默认为 `https://ipwho.is/`。备用源按顺序尝试 `https://ipwho.is/`、`https://api.ip.sb/geoip`、`https://ipinfo.io/json`，跳过与首选 URL 重复的项。
+  - 新设置的直连与代理 IP API 均默认为 `http://ip-api.com/...`（免费层仅支持 HTTP，但会返回纯净度字段）。备用源按顺序尝试 `https://ipwho.is/`（全程 TLS，不含纯净度）、`https://api.ip.sb/geoip`、`https://ipinfo.io/json`，跳过与首选 URL 重复的项。
   - 查询失败时，已有成功结果最多可保留三次失败刷新。保留的缓存不代表本次请求成功。
 - **HTTPS 与请求时限**：
   - HTTPS 保留 Windows 的证书验证，并拒绝 HTTPS 到 HTTP 的重定向。通过 HTTP 代理发送的 HTTPS 请求使用相同验证，拦截代理提供的证书也必须受 Windows 信任。
@@ -61,7 +61,7 @@
   - 直连请求不使用配置的代理；代理线路通过配置的 HTTP 代理发出。
 - **纯净度与网络类型识别**：
   - 识别网络类型（普通宽带、蜂窝移动网络、数据中心/机房机房等）及安全状态（纯净原生、代理、VPN、Tor、恶意黑名单）。
-  - 纯净度依赖接口返回 `proxy` / `hosting` 等字段。默认源 `ipwho.is` 不提供这些字段，此时显示「未提供」而不是「纯净」；需要该判定请在设置里改用带这些字段的接口（如 `ip-api.com`）。
+  - 纯净度依赖接口返回 `proxy` / `hosting` 等字段。默认源 `ip-api.com` 提供这些字段；改用不含该字段的接口（如 `ipwho.is`）时显示「未提供」而不是「纯净」。
 - **动态延迟测速**：
   - 支持自由增删排测速目标，并可对选中目标进行单项即时测速。
 - **后台刷新**：
@@ -191,7 +191,7 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
 - **Adaptive Column Widths**:
   - The latency targets ListView dynamically proportions column widths according to card dimensions with no horizontal scrollbars.
 - **Fallback Providers and Cached Results**:
-  - New direct and proxy IP settings default to `https://ipwho.is/`. Fallbacks try `https://ipwho.is/`, `https://api.ip.sb/geoip` and `https://ipinfo.io/json` in order, skipping a URL already used as the preferred source.
+  - New direct and proxy IP settings default to `http://ip-api.com/...` (the free tier is HTTP-only but returns the purity fields). Fallbacks try `https://ipwho.is/` (TLS, no purity fields), `https://api.ip.sb/geoip` and `https://ipinfo.io/json` in order, skipping a URL already used as the preferred source.
   - Previously successful results may be retained for up to three failed refreshes. Retained data does not mean the current request succeeded.
 - **HTTPS and Request Budgets**:
   - HTTPS retains Windows certificate validation and rejects HTTPS-to-HTTP redirects. HTTPS requests through the HTTP proxy use the same validation, including certificates presented by an intercepting proxy; the plugin does not ignore certificate errors.
@@ -201,7 +201,7 @@ A modern IP region and network latency monitoring plugin designed for TrafficMon
   - Retrieves public IP, location and ISP for direct and proxy links. Direct requests bypass the configured proxy; proxy requests use the configured HTTP proxy.
 - **Purity & Network Classification**:
   - Detects network types (Broadband, Cellular, Datacenter/Hosting) and security flags (Native, Proxy, VPN, Tor, Blacklist).
-  - Purity detection depends on the API returning `proxy` / `hosting` fields. The default `ipwho.is` does not, so the tooltip reports **not provided** instead of claiming **clean**; choose an endpoint that supplies these fields (e.g. `ip-api.com`) to enable it.
+  - Purity detection depends on the API returning `proxy` / `hosting` fields. The default `ip-api.com` supplies them; endpoints without these fields (e.g. `ipwho.is`) make the tooltip report **not provided** instead of claiming **clean**.
 - **Background Refreshes**:
   - Each refresh queries providers and latency targets sequentially in a background task. Completed results are published to the UI as synchronized snapshots.
 - **Safe INI Configuration**:
